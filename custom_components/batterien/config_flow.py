@@ -19,7 +19,6 @@ from .const import (
     COMMON_TYPES,
     CONF_BATTERIES,
     CONF_EMPTY_BELOW,
-    CONF_HALF_BELOW,
     CONF_HIDDEN,
     CONF_QUANTITY,
     CONF_TYPE,
@@ -30,6 +29,7 @@ from .manager import BatteryItem, BatteryManager
 
 CONF_BATTERY = "battery"
 CONF_ALL_SAME = "all_same"
+CONF_VISIBLE = "visible"
 
 
 def _label(battery: Battery | None) -> str:
@@ -66,7 +66,7 @@ class BatterienConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class BatterienOptionsFlow(OptionsFlow):
-    """Batterien eintragen und Grenzen ändern."""
+    """Geräte auswählen und Batterien eintragen."""
 
     _key: str
 
@@ -88,7 +88,8 @@ class BatterienOptionsFlow(OptionsFlow):
             return self.async_abort(reason="not_loaded")
         items = self._manager.items.values()
         missing = sum(self._manager.battery(i) is None for i in items)
-        options = ["battery", "limits", "finish"] if items else ["limits", "finish"]
+        options = ["select", "battery"] if items else []
+        options += ["limits", "finish"]
         return self.async_show_menu(
             step_id="init",
             menu_options=options,
@@ -96,6 +97,37 @@ class BatterienOptionsFlow(OptionsFlow):
                 "total": str(len(items)),
                 "missing": str(missing),
             },
+        )
+
+    async def async_step_select(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Welche Geräte stehen in der Liste?"""
+        if user_input is not None:
+            self._manager.async_set_visible(set(user_input[CONF_VISIBLE]))
+            return await self.async_step_init()
+        items = sorted(self._manager.items.values(), key=lambda i: i.name.casefold())
+        return self.async_show_form(
+            step_id="select",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_VISIBLE, default=[i.key for i in self._manager.visible()]
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[
+                                selector.SelectOptionDict(
+                                    value=i.key,
+                                    label=f"{i.name} – {_label(self._manager.battery(i))}",
+                                )
+                                for i in items
+                            ],
+                            multiple=True,
+                            mode=selector.SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
         )
 
     async def async_step_battery(
@@ -155,12 +187,7 @@ class BatterienOptionsFlow(OptionsFlow):
                 settings: dict[str, Any] = {}
                 if battery_type and entered != manager.detected(target):
                     settings = {CONF_TYPE: entered[0], CONF_QUANTITY: entered[1]}
-                hidden = (
-                    user_input[CONF_HIDDEN]
-                    if target is item
-                    else manager.settings(target.key).get(CONF_HIDDEN)
-                )
-                if hidden:
+                if manager.settings(target.key).get(CONF_HIDDEN):
                     settings[CONF_HIDDEN] = True
                 if settings:
                     batteries[target.key] = settings
@@ -184,10 +211,6 @@ class BatterienOptionsFlow(OptionsFlow):
             vol.Required(
                 CONF_QUANTITY, default=battery[1] if battery else 1
             ): _number(1, 50),
-            vol.Required(
-                CONF_HIDDEN,
-                default=bool(manager.settings(item.key).get(CONF_HIDDEN)),
-            ): selector.BooleanSelector(),
         }
         if twins:
             fields[vol.Required(CONF_ALL_SAME, default=True)] = (
@@ -206,26 +229,19 @@ class BatterienOptionsFlow(OptionsFlow):
     async def async_step_limits(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Grenzen der Kategorien."""
-        errors = {}
-        values = user_input or {
-            CONF_EMPTY_BELOW: self._manager.empty_below,
-            CONF_HALF_BELOW: self._manager.half_below,
-        }
+        """Ab wann gilt eine Batterie als leer?"""
         if user_input is not None:
-            if user_input[CONF_EMPTY_BELOW] < user_input[CONF_HALF_BELOW]:
-                self._save(user_input)
-                return await self.async_step_init()
-            errors["base"] = "limits_order"
+            self._save(user_input)
+            return await self.async_step_init()
         return self.async_show_form(
             step_id="limits",
             data_schema=vol.Schema(
                 {
-                    vol.Required(key, default=values[key]): _number(0, 99, "%")
-                    for key in (CONF_EMPTY_BELOW, CONF_HALF_BELOW)
+                    vol.Required(
+                        CONF_EMPTY_BELOW, default=self._manager.empty_below
+                    ): _number(0, 99, "%")
                 }
             ),
-            errors=errors,
         )
 
     async def async_step_finish(

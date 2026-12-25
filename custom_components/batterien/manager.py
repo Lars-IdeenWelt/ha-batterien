@@ -16,14 +16,11 @@ from homeassistant.helpers.start import async_at_started
 from .const import (
     CONF_BATTERIES,
     CONF_EMPTY_BELOW,
-    CONF_HALF_BELOW,
     CONF_HIDDEN,
     CONF_QUANTITY,
     CONF_TYPE,
     DEFAULT_EMPTY_BELOW,
-    DEFAULT_HALF_BELOW,
     NOT_REPLACEABLE,
-    TYPE_RECHARGEABLE,
 )
 from .library import Battery, BatteryLibrary, normalize
 
@@ -195,10 +192,22 @@ class BatteryManager:
         """Grenze für leer."""
         return int(self.entry.options.get(CONF_EMPTY_BELOW, DEFAULT_EMPTY_BELOW))
 
-    @property
-    def half_below(self) -> int:
-        """Grenze für die mittlere Kategorie."""
-        return int(self.entry.options.get(CONF_HALF_BELOW, DEFAULT_HALF_BELOW))
+    @callback
+    def async_set_visible(self, keys: set[str]) -> None:
+        """Speichert, welche Geräte in der Liste stehen."""
+        batteries = dict(self.entry.options.get(CONF_BATTERIES, {}))
+        for key in self.items:
+            settings = dict(batteries.get(key, {}))
+            settings.pop(CONF_HIDDEN, None)
+            if key not in keys:
+                settings[CONF_HIDDEN] = True
+            if settings:
+                batteries[key] = settings
+            else:
+                batteries.pop(key, None)
+        self.hass.config_entries.async_update_entry(
+            self.entry, options={**self.entry.options, CONF_BATTERIES: batteries}
+        )
 
     def is_empty(self, item: BatteryItem) -> bool:
         """Ist die Batterie leer? Ohne gültigen Wert: nein."""
@@ -246,15 +255,16 @@ class BatteryManager:
     def card_items(self) -> list[dict]:
         """Daten für die Karte."""
         result = []
-        for item in sorted(self.visible(), key=lambda i: i.name.casefold()):
+        for item in sorted(self.items.values(), key=lambda i: i.name.casefold()):
             battery = self.battery(item)
             result.append(
                 {
+                    "key": item.key,
                     "entity_id": item.entity_id,
                     "name": item.name,
                     "type": battery[0] if battery else None,
                     "quantity": battery[1] if battery else None,
-                    "rechargeable": bool(battery and battery[0] == TYPE_RECHARGEABLE),
+                    "hidden": bool(self.settings(item.key).get(CONF_HIDDEN)),
                 }
             )
         return result

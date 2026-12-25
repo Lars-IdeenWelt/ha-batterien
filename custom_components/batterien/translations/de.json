@@ -13,15 +13,18 @@
         "title": "Batterien",
         "description": "{total} Batterien gefunden, bei {missing} fehlt der Typ.",
         "menu_options": {
+          "select": "Geräte für die Liste auswählen",
           "battery": "Batterie eintragen oder ändern",
-          "limits": "Grenzen für Leer und 50 % ändern",
+          "limits": "Grenze für leere Batterien ändern",
           "finish": "Fertig"
         }
       },
       "battery": {
         "title": "Gerät auswählen",
         "description": "Geräte ohne erkannten Typ stehen oben und haben ein „?“.",
-        "data": { "battery": "Gerät" }
+        "data": {
+          "battery": "Gerät"
+        }
       },
       "edit": {
         "title": "{name}",
@@ -29,7 +32,6 @@
         "data": {
           "type": "Batterietyp",
           "quantity": "Anzahl",
-          "hidden": "In der Karte ausblenden",
           "all_same": "Für alle Geräte mit diesem Modell übernehmen"
         },
         "data_description": {
@@ -39,18 +41,29 @@
       "limits": {
         "title": "Grenzen",
         "data": {
-          "empty_below": "Leer bis",
-          "half_below": "Mittlere Kategorie bis"
+          "empty_below": "Leer bis"
+        }
+      },
+      "select": {
+        "title": "Geräte auswählen",
+        "description": "Nur angehakte Geräte stehen in der Karte und zählen für die Einkaufsliste.",
+        "data": {
+          "visible": "Anzeigen"
         }
       }
     },
-    "error": { "limits_order": "„Leer bis“ muss kleiner sein als die mittlere Kategorie." },
-    "abort": { "not_loaded": "Die Integration läuft gerade nicht. Lade sie neu und versuche es noch einmal." }
+    "abort": {
+      "not_loaded": "Die Integration läuft gerade nicht. Lade sie neu und versuche es noch einmal."
+    }
   },
   "entity": {
     "sensor": {
-      "replace": { "name": "Wechseln" },
-      "shopping": { "name": "Einkaufsliste" }
+      "replace": {
+        "name": "Wechseln"
+      },
+      "shopping": {
+        "name": "Einkaufsliste"
+      }
     }
   }
 }

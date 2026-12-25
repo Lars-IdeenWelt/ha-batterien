@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
@@ -32,7 +37,30 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         [StaticPathConfig(CARD_URL, str(path), True)]
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    websocket_api.async_register_command(hass, _websocket_select)
     return True
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "batterien/select",
+        vol.Required("visible"): [str],
+    }
+)
+@websocket_api.require_admin
+@callback
+def _websocket_select(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Auswahl aus der Karte speichern."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Integration nicht geladen")
+        return
+    entries[0].runtime_data.async_set_visible(set(msg["visible"]))
+    connection.send_result(msg["id"])
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BatterienConfigEntry) -> bool:

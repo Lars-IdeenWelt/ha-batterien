@@ -40,13 +40,15 @@ async def test_flow(hass, hass_client_no_auth):
     r=await of.async_init(entry.entry_id); assert r["type"]=="menu" and r["description_placeholders"]=={"total":"7","missing":"4"}, r
     f=r["flow_id"]; r=await of.async_configure(f,{"next_step_id":"battery"})
     r=await of.async_configure(f,{"battery":b.id}); assert r["step_id"]=="edit" and "all_same" in r["data_schema"].schema
-    r=await of.async_configure(f,{"type":"AAA","quantity":3,"hidden":False,"all_same":True}); assert r["type"]=="menu" and r["description_placeholders"]["missing"]=="2"
+    r=await of.async_configure(f,{"type":"AAA","quantity":3,"all_same":True}); assert r["type"]=="menu" and r["description_placeholders"]["missing"]=="2"
     await hass.async_block_till_done(); assert hass.states.get(shop).state=="2× AA, 3× AAA"
+    keys=[x["key"] for x in hass.states.get(sid).attributes["batteries"]]
+    r=await of.async_configure(f,{"next_step_id":"select"}); r=await of.async_configure(f,{"visible":[k for k in keys if k!=a.id]})
+    assert r["type"]=="menu" and entry.options["batteries"][a.id]=={"hidden":True}
+    # Typ ändern lässt die Auswahl unverändert
     r=await of.async_configure(f,{"next_step_id":"battery"}); r=await of.async_configure(f,{"battery":a.id})
-    r=await of.async_configure(f,{"type":"AA","quantity":2,"hidden":True}); assert entry.options["batteries"][a.id]=={"hidden":True}
-    r=await of.async_configure(f,{"next_step_id":"limits"})
-    r=await of.async_configure(f,{"empty_below":60,"half_below":50}); assert r["errors"]
-    r=await of.async_configure(f,{"empty_below":60,"half_below":70}); assert r["type"]=="menu"
+    r=await of.async_configure(f,{"type":"AA","quantity":2}); assert entry.options["batteries"][a.id]=={"hidden":True}
+    r=await of.async_configure(f,{"next_step_id":"limits"}); r=await of.async_configure(f,{"empty_below":60}); assert r["type"]=="menu"
     r=await of.async_configure(f,{"next_step_id":"finish"}); assert r["type"]=="create_entry"
     await hass.async_block_till_done()
     assert hass.states.get(shop).state=="6× AAA"
@@ -54,7 +56,7 @@ async def test_flow(hass, hass_client_no_auth):
     assert hass.states.get(shop).state=="3× AAA"
     add("Neu","_TYST11_jeaxp72v","eaxp72v","1"); await hass.async_block_till_done()
     assert hass.states.get(shop).state=="2× AA, 3× AAA"
-    resp=await (await hass_client_no_auth()).get("/batterien_static/batterie-karte.js?v=1.0.1"); assert resp.status==200 and "BatterieKarte" in await resp.text()
+    resp=await (await hass_client_no_auth()).get("/batterien_static/batterie-karte.js?v=2.0.0"); assert resp.status==200 and "BatterieKarte" in await resp.text()
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
     assert any("batterie-karte" in u for u in hass.data[DATA_EXTRA_MODULE_URL].urls)
     assert await hass.config_entries.async_unload(entry.entry_id)

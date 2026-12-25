@@ -3,14 +3,12 @@
 DOMAIN = "batterien"
 
 CONF_EMPTY_BELOW = "empty_below"
-CONF_HALF_BELOW = "half_below"
 CONF_BATTERIES = "batteries"
 CONF_TYPE = "type"
 CONF_QUANTITY = "quantity"
 CONF_HIDDEN = "hidden"
 
 DEFAULT_EMPTY_BELOW = 10
-DEFAULT_HALF_BELOW = 50
 
 TYPE_RECHARGEABLE = "Akku"
 TYPE_BUILT_IN = "Fest eingebaut"

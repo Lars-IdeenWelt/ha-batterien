@@ -13,15 +13,18 @@
         "title": "Batteries",
         "description": "{total} batteries found, {missing} without a type.",
         "menu_options": {
+          "select": "Choose devices for the list",
           "battery": "Add or change a battery",
-          "limits": "Change the limits",
+          "limits": "Change the limit for empty batteries",
           "finish": "Done"
         }
       },
       "battery": {
         "title": "Choose a device",
         "description": "Devices without a detected type come first and show a \"?\".",
-        "data": { "battery": "Device" }
+        "data": {
+          "battery": "Device"
+        }
       },
       "edit": {
         "title": "{name}",
@@ -29,7 +32,6 @@
         "data": {
           "type": "Battery type",
           "quantity": "Quantity",
-          "hidden": "Hide in the card",
           "all_same": "Apply to all devices of this model"
         },
         "data_description": {
@@ -38,16 +40,30 @@
       },
       "limits": {
         "title": "Limits",
-        "data": { "empty_below": "Empty up to", "half_below": "Middle category up to" }
+        "data": {
+          "empty_below": "Empty up to"
+        }
+      },
+      "select": {
+        "title": "Choose devices",
+        "description": "Only checked devices appear in the card and count for the shopping list.",
+        "data": {
+          "visible": "Show"
+        }
       }
     },
-    "error": { "limits_order": "The empty limit must be lower than the middle one." },
-    "abort": { "not_loaded": "The integration is not running. Reload it and try again." }
+    "abort": {
+      "not_loaded": "The integration is not running. Reload it and try again."
+    }
   },
   "entity": {
     "sensor": {
-      "replace": { "name": "Replace" },
-      "shopping": { "name": "Shopping list" }
+      "replace": {
+        "name": "Replace"
+      },
+      "shopping": {
+        "name": "Shopping list"
+      }
     }
   }
 }

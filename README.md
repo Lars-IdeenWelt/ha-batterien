@@ -1,15 +1,15 @@
-# Batterien für Home Assistant
+# <img src="custom_components/batterien/brand/icon.png" width="40" alt=""> Batterien für Home Assistant
 
-Findet alle Geräte mit Batterie, erkennt Batterietyp und Anzahl und zeigt alles in einer Dashboard-Karte.
+Eine einfache Liste aller Geräte mit Batterie, dahinter Anzahl und Typ.
 
-<img src="bilder/karte.png" width="260" alt="Karte mit den Kategorien Leer, Bis 50 % und Bis 100 %"> <img src="bilder/geraet_waehlen.png" width="260" alt="Auswahl des Geräts"> <img src="bilder/batterie_eintragen.png" width="260" alt="Batterietyp und Anzahl eintragen">
+<img src="bilder/liste.png" width="300" alt="Liste der Geräte mit Anzahl und Batterietyp"> <img src="bilder/auswaehlen.png" width="300" alt="Geräte für die Liste auswählen">
 
 ## Funktionen
 
-- Sortiert Batterien nach Leer, Bis 50 % und Bis 100 %
-- Erkennt Typ und Anzahl anhand von Hersteller und Modell
-- Unbekannte Geräte lassen sich von Hand eintragen, auch für alle Geräte desselben Modells
-- Einkaufsliste mit den Batterien, die gerade gebraucht werden
+- Findet alle Geräte mit Batterie-Sensor
+- Erkennt Anzahl und Typ anhand von Hersteller und Modell, den Rest trägst du von Hand ein
+- Über „Auswählen“ in der Karte bestimmst du, welche Geräte angezeigt werden (nur für Administratoren)
+- Sensoren für Automationen: Anzahl leerer Batterien und Einkaufsliste, beide nur für ausgewählte Geräte
 
 ## Installation über HACS
 
@@ -30,7 +30,7 @@ type: custom:batterie-karte
 title: Batterien
 ```
 
-Typ, Anzahl, ausgeblendete Geräte und Grenzen stehen bei der Integration unter „Konfigurieren“.
+Anzahl und Typ trägst du bei der Integration unter „Konfigurieren“ > „Batterie eintragen oder ändern“ ein.
 
 ## Datenbank
 

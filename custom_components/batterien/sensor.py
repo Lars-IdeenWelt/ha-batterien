@@ -62,8 +62,6 @@ class ReplaceSensor(BatterienSensor):
         return {
             "devices": [i.name for i in self.manager.to_replace()],
             "shopping": self.manager.shopping(),
-            "empty_below": self.manager.empty_below,
-            "half_below": self.manager.half_below,
             "batteries": self.manager.card_items(),
         }
 
