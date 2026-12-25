@@ -1,9 +1,4 @@
 {
   "name": "Batterien",
-  "country": [
-    "DE",
-    "AT",
-    "CH"
-  ],
   "homeassistant": "2026.10.0"
 }
