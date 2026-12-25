@@ -17,7 +17,19 @@ const STYLE = `
   .missing, .note { font-weight: 400; color: var(--secondary-text-color); }
   .note { padding: 8px 4px 12px; }
   .error { padding: 8px 4px; color: var(--error-color, #db4437); }
-  input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary-color); }
+  .editor { display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--secondary-text-color); }
+  select, input.text { width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; font: inherit; font-size: 16px;
+    border: 1px solid var(--divider-color, #888); border-radius: 8px;
+    color: var(--primary-text-color); background: var(--card-background-color, #fff); }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper button { width: 48px; height: 48px; font-size: 22px; border-radius: 8px; border: 1px solid var(--divider-color, #888); }
+  .stepper output { min-width: 40px; text-align: center; font-size: 18px; font-weight: 500; color: var(--primary-text-color); }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; color: var(--primary-text-color); cursor: pointer; }
+  .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+  .save { padding: 0 20px; border-radius: 22px; color: var(--text-primary-color, #fff); background: var(--primary-color); }
+  [hidden] { display: none !important; }
+  input[type="checkbox"] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary-color); }
 `;
 
 function el(tag, className, text) {
@@ -51,9 +63,10 @@ class BatterieKarte extends HTMLElement {
     const { states, entities = {} } = this._hass;
     const id = Object.keys(entities).find((e) =>
       entities[e].platform === "batterien" && Array.isArray(states[e]?.attributes.batteries));
+    this._types = (id && states[id].attributes.types) || [];
     this._batteries = id ? states[id].attributes.batteries : undefined;
-    // Beim Auswählen nicht neu zeichnen, sonst springt die Liste.
-    if (this._selected) return;
+    // Beim Auswählen und Bearbeiten nicht neu zeichnen, sonst springt die Liste.
+    if (this._selected || this._editing) return;
     const signature = JSON.stringify([this._batteries, this._hass.user?.is_admin]);
     if (signature === this._signature) return;
     this._signature = signature;
@@ -80,19 +93,22 @@ class BatterieKarte extends HTMLElement {
       }));
       for (const battery of all) card.append(this._selectRow(battery));
     } else {
-      if (this._hass.user?.is_admin && all.length) {
+      if (this._hass.user?.is_admin && all.length && !this._editing) {
         head.append(this._button("Auswählen", () => {
           this._selected = new Set(all.filter((b) => !b.hidden).map((b) => b.key));
           this._render();
         }));
       }
       const visible = all.filter((b) => !b.hidden);
-      for (const battery of visible) card.append(this._row(battery));
+      for (const battery of visible) {
+        card.append(this._row(battery));
+        if (battery.key === this._editing) card.append(this._editor(battery, error));
+      }
       if (!visible.length) {
         card.append(el("div", "note", all.length ? "Kein Gerät ausgewählt." : "Keine Geräte mit Batterie gefunden."));
       }
     }
-    if (error) card.append(el("div", "error", error));
+    if (error && !this._editing) card.append(el("div", "error", error));
     this.shadowRoot.replaceChildren(el("style", "", STYLE), card);
   }
 
@@ -116,10 +132,116 @@ class BatterieKarte extends HTMLElement {
   _row(battery) {
     const row = el("button", "row");
     row.type = "button";
-    row.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-more-info", {
-      bubbles: true, composed: true, detail: { entityId: battery.entity_id },
-    })));
+    if (this._hass.user?.is_admin) {
+      row.setAttribute("aria-expanded", String(battery.key === this._editing));
+      row.addEventListener("click", () => this._edit(battery.key === this._editing ? undefined : battery.key));
+    } else {
+      row.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-more-info", {
+        bubbles: true, composed: true, detail: { entityId: battery.entity_id },
+      })));
+    }
     return this._content(row, battery);
+  }
+
+  // Öffnet oder schließt die Eingabe unter einem Gerät
+  _edit(key) {
+    this._editing = key;
+    const battery = this._batteries?.find((b) => b.key === key);
+    this._draft = battery && { type: battery.type || "", quantity: battery.quantity || 1, allSame: true };
+    this._signature = undefined;
+    this._update();
+    if (key) this._render();
+  }
+
+  _editor(battery, error) {
+    const draft = this._draft;
+    const box = el("div", "editor");
+
+    const typeField = el("label", "field", "Batterietyp");
+    const select = el("select");
+    const add = (value, text) => {
+      const option = el("option", "", text);
+      option.value = value;
+      select.append(option);
+    };
+    if (!battery.type) add("", "Bitte wählen");
+    if (battery.detected) add("auto", `Automatisch: ${battery.detected}`);
+    for (const type of new Set([...this._types, ...(battery.type ? [battery.type] : [])])) add(type, type);
+    add("other", "Anderer Typ …");
+    select.value = draft.type;
+    typeField.append(select);
+
+    const otherField = el("label", "field", "Eigener Typ");
+    const other = el("input", "text");
+    other.maxLength = 60;
+    otherField.append(other);
+    otherField.hidden = true;
+
+    const countField = el("div", "field", "Anzahl");
+    const stepper = el("div", "stepper");
+    const count = el("output", "", draft.quantity);
+    const step = (text, label, change) => {
+      const button = el("button", "", text);
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => {
+        draft.quantity = Math.min(50, Math.max(1, draft.quantity + change));
+        count.textContent = draft.quantity;
+      });
+      return button;
+    };
+    stepper.append(step("−", "Weniger", -1), count, step("+", "Mehr", 1));
+    countField.append(stepper);
+    box.append(typeField, otherField, countField);
+
+    if (battery.same_model) {
+      const label = el("label", "check");
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = draft.allSame;
+      check.addEventListener("change", () => { draft.allSame = check.checked; });
+      label.append(check, el("span", "", `Auch für ${battery.same_model} weitere${battery.same_model === 1 ? "s Gerät" : " Geräte"} mit diesem Modell`));
+      box.append(label);
+    }
+
+    if (error) box.append(el("div", "error", error));
+    const buttons = el("div", "buttons");
+    const save = this._button("Speichern", async () => {
+      const type = select.value === "other" ? other.value.trim() : select.value;
+      save.disabled = true;
+      try {
+        await this._hass.callWS({
+          type: "batterien/set_battery",
+          key: battery.key,
+          battery_type: type === "auto" ? null : type,
+          quantity: draft.quantity,
+          all_same: Boolean(battery.same_model) && draft.allSame,
+        });
+        this._edit(undefined);
+      } catch (err) {
+        draft.type = type;
+        this._render(`Speichern hat nicht geklappt: ${err.message || err}`);
+      }
+    });
+    save.classList.add("save");
+    const refresh = () => {
+      otherField.hidden = select.value !== "other";
+      countField.hidden = select.value === "auto";
+      save.disabled = !select.value || (select.value === "other" && !other.value.trim());
+    };
+    select.addEventListener("change", () => {
+      refresh();
+      if (select.value === "other") other.focus();
+    });
+    other.addEventListener("input", refresh);
+    if (draft.type && select.value !== draft.type) {
+      select.value = "other";
+      other.value = draft.type;
+    }
+    refresh();
+    buttons.append(this._button("Abbrechen", () => this._edit(undefined)), save);
+    box.append(buttons);
+    return box;
   }
 
   _selectRow(battery) {

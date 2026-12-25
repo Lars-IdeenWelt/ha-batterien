@@ -192,6 +192,36 @@ class BatteryManager:
         """Grenze für leer."""
         return int(self.entry.options.get(CONF_EMPTY_BELOW, DEFAULT_EMPTY_BELOW))
 
+    def twins(self, item: BatteryItem) -> list[BatteryItem]:
+        """Andere Geräte mit demselben Modell."""
+        return [
+            i
+            for i in self.items.values()
+            if item.model and i.model == item.model and i.device_id != item.device_id
+        ]
+
+    @callback
+    def async_set_battery(
+        self, key: str, battery_type: str | None, quantity: int, all_same: bool
+    ) -> None:
+        """Speichert Typ und Anzahl. Ohne Typ gilt wieder der erkannte Wert."""
+        item = self.items[key]
+        entered = ((battery_type or "").strip(), quantity)
+        batteries = dict(self.entry.options.get(CONF_BATTERIES, {}))
+        for target in [item, *self.twins(item)] if all_same else [item]:
+            settings: dict = {}
+            if entered[0] and entered != self.detected(target):
+                settings = {CONF_TYPE: entered[0], CONF_QUANTITY: quantity}
+            if self.settings(target.key).get(CONF_HIDDEN):
+                settings[CONF_HIDDEN] = True
+            if settings:
+                batteries[target.key] = settings
+            else:
+                batteries.pop(target.key, None)
+        self.hass.config_entries.async_update_entry(
+            self.entry, options={**self.entry.options, CONF_BATTERIES: batteries}
+        )
+
     @callback
     def async_set_visible(self, keys: set[str]) -> None:
         """Speichert, welche Geräte in der Liste stehen."""
@@ -257,6 +287,7 @@ class BatteryManager:
         result = []
         for item in sorted(self.items.values(), key=lambda i: i.name.casefold()):
             battery = self.battery(item)
+            detected = self.detected(item)
             result.append(
                 {
                     "key": item.key,
@@ -264,6 +295,8 @@ class BatteryManager:
                     "name": item.name,
                     "type": battery[0] if battery else None,
                     "quantity": battery[1] if battery else None,
+                    "detected": f"{detected[1]}× {detected[0]}" if detected else None,
+                    "same_model": len(self.twins(item)),
                     "hidden": bool(self.settings(item.key).get(CONF_HIDDEN)),
                 }
             )

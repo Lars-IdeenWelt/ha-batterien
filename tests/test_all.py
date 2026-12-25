@@ -56,7 +56,7 @@ async def test_flow(hass, hass_client_no_auth):
     assert hass.states.get(shop).state=="3× AAA"
     add("Neu","_TYST11_jeaxp72v","eaxp72v","1"); await hass.async_block_till_done()
     assert hass.states.get(shop).state=="2× AA, 3× AAA"
-    resp=await (await hass_client_no_auth()).get("/batterien_static/batterie-karte.js?v=2.0.0"); assert resp.status==200 and "BatterieKarte" in await resp.text()
+    resp=await (await hass_client_no_auth()).get("/batterien_static/batterie-karte.js?v=2.1.0"); assert resp.status==200 and "BatterieKarte" in await resp.text()
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
     assert any("batterie-karte" in u for u in hass.data[DATA_EXTRA_MODULE_URL].urls)
     assert await hass.config_entries.async_unload(entry.entry_id)

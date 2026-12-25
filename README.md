@@ -2,7 +2,7 @@
 
 Eine einfache Liste aller Geräte mit Batterie, dahinter Anzahl und Typ.
 
-<img src="bilder/liste.png" width="300" alt="Liste der Geräte mit Anzahl und Batterietyp"> <img src="bilder/auswaehlen.png" width="300" alt="Geräte für die Liste auswählen">
+<img src="bilder/liste.png" width="300" alt="Liste der Geräte mit Anzahl und Batterietyp"> <img src="bilder/auswaehlen.png" width="300" alt="Geräte für die Liste auswählen"> <img src="bilder/bearbeiten.png" width="300" alt="Typ und Anzahl in der Karte ändern">
 
 ## Funktionen
 
@@ -30,7 +30,7 @@ type: custom:batterie-karte
 title: Batterien
 ```
 
-Anzahl und Typ trägst du bei der Integration unter „Konfigurieren“ > „Batterie eintragen oder ändern“ ein.
+Zum Ändern in der Karte auf ein Gerät tippen, Typ und Anzahl einstellen und speichern (nur für Administratoren). Alternativ geht es bei der Integration unter „Konfigurieren“.
 
 ## Datenbank
 

@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import BatterienConfigEntry
-from .const import DOMAIN
+from .const import COMMON_TYPES, DOMAIN
 from .manager import BatteryManager
 
 
@@ -49,7 +49,7 @@ class ReplaceSensor(BatterienSensor):
     _attr_translation_key = "replace"
     _attr_icon = "mdi:battery-alert"
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _unrecorded_attributes = frozenset({"batteries"})
+    _unrecorded_attributes = frozenset({"batteries", "types"})
 
     @property
     def native_value(self) -> int:
@@ -62,6 +62,7 @@ class ReplaceSensor(BatterienSensor):
         return {
             "devices": [i.name for i in self.manager.to_replace()],
             "shopping": self.manager.shopping(),
+            "types": COMMON_TYPES,
             "batteries": self.manager.card_items(),
         }
 

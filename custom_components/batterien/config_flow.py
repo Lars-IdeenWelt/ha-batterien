@@ -17,15 +17,13 @@ from homeassistant.helpers import selector
 
 from .const import (
     COMMON_TYPES,
-    CONF_BATTERIES,
     CONF_EMPTY_BELOW,
-    CONF_HIDDEN,
     CONF_QUANTITY,
     CONF_TYPE,
     DOMAIN,
 )
 from .library import Battery
-from .manager import BatteryItem, BatteryManager
+from .manager import BatteryManager
 
 CONF_BATTERY = "battery"
 CONF_ALL_SAME = "all_same"
@@ -161,14 +159,6 @@ class BatterienOptionsFlow(OptionsFlow):
             ),
         )
 
-    def _twins(self, item: BatteryItem) -> list[BatteryItem]:
-        """Andere Geräte mit demselben Modell."""
-        return [
-            i
-            for i in self._manager.items.values()
-            if item.model and i.model == item.model and i.device_id != item.device_id
-        ]
-
     async def async_step_edit(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -176,24 +166,15 @@ class BatterienOptionsFlow(OptionsFlow):
         manager = self._manager
         if (item := manager.items.get(self._key)) is None:
             return await self.async_step_init()
-        twins = self._twins(item)
+        twins = manager.twins(item)
 
         if user_input is not None:
-            batteries = dict(self.config_entry.options.get(CONF_BATTERIES, {}))
-            battery_type = (user_input.get(CONF_TYPE) or "").strip()
-            entered = (battery_type, user_input[CONF_QUANTITY])
-            targets = [item, *twins] if user_input.get(CONF_ALL_SAME) else [item]
-            for target in targets:
-                settings: dict[str, Any] = {}
-                if battery_type and entered != manager.detected(target):
-                    settings = {CONF_TYPE: entered[0], CONF_QUANTITY: entered[1]}
-                if manager.settings(target.key).get(CONF_HIDDEN):
-                    settings[CONF_HIDDEN] = True
-                if settings:
-                    batteries[target.key] = settings
-                else:
-                    batteries.pop(target.key, None)
-            self._save({CONF_BATTERIES: batteries})
+            manager.async_set_battery(
+                item.key,
+                user_input.get(CONF_TYPE),
+                user_input[CONF_QUANTITY],
+                bool(user_input.get(CONF_ALL_SAME)),
+            )
             return await self.async_step_init()
 
         battery = manager.battery(item)

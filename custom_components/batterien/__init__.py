@@ -38,6 +38,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     websocket_api.async_register_command(hass, _websocket_select)
+    websocket_api.async_register_command(hass, _websocket_set_battery)
     return True
 
 
@@ -60,6 +61,33 @@ def _websocket_select(
         connection.send_error(msg["id"], "not_loaded", "Integration nicht geladen")
         return
     entries[0].runtime_data.async_set_visible(set(msg["visible"]))
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "batterien/set_battery",
+        vol.Required("key"): str,
+        vol.Optional("battery_type"): vol.Any(None, vol.All(str, vol.Length(max=60))),
+        vol.Required("quantity"): vol.All(int, vol.Range(min=1, max=50)),
+        vol.Optional("all_same", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def _websocket_set_battery(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Typ und Anzahl aus der Karte speichern."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries or msg["key"] not in entries[0].runtime_data.items:
+        connection.send_error(msg["id"], "not_found", "Gerät nicht gefunden")
+        return
+    entries[0].runtime_data.async_set_battery(
+        msg["key"], msg.get("battery_type"), msg["quantity"], msg["all_same"]
+    )
     connection.send_result(msg["id"])
 
 
