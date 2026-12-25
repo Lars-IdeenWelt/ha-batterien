@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up batteries",
+        "description": "All battery devices are discovered. Type and quantity are detected if the model is known. Add the rest afterwards with Configure."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Batteries",
+        "description": "{total} batteries found, {missing} without a type.",
+        "menu_options": {
+          "battery": "Add or change a battery",
+          "limits": "Change the limits",
+          "finish": "Done"
+        }
+      },
+      "battery": {
+        "title": "Choose a device",
+        "description": "Devices without a detected type come first and show a \"?\".",
+        "data": { "battery": "Device" }
+      },
+      "edit": {
+        "title": "{name}",
+        "description": "Model: {model}\n\nDetected: {detected}",
+        "data": {
+          "type": "Battery type",
+          "quantity": "Quantity",
+          "hidden": "Hide in the card",
+          "all_same": "Apply to all devices of this model"
+        },
+        "data_description": {
+          "type": "Choose or type your own. Leave empty to use the detected value."
+        }
+      },
+      "limits": {
+        "title": "Limits",
+        "data": { "empty_below": "Empty up to", "half_below": "Middle category up to" }
+      }
+    },
+    "error": { "limits_order": "The empty limit must be lower than the middle one." },
+    "abort": { "not_loaded": "The integration is not running. Reload it and try again." }
+  },
+  "entity": {
+    "sensor": {
+      "replace": { "name": "Replace" },
+      "shopping": { "name": "Shopping list" }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "domain": "batterien",
+  "name": "Batterien",
+  "codeowners": [
+    "@Lars-IdeenWelt"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/Lars-IdeenWelt/ha-batterien",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Lars-IdeenWelt/ha-batterien/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.1"
+}

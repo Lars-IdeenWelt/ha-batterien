@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Batterien einrichten",
+        "description": "Alle Geräte mit Batterie werden gesucht. Typ und Anzahl werden erkannt, wenn das Modell bekannt ist. Den Rest trägst du danach über „Konfigurieren“ ein."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Batterien",
+        "description": "{total} Batterien gefunden, bei {missing} fehlt der Typ.",
+        "menu_options": {
+          "battery": "Batterie eintragen oder ändern",
+          "limits": "Grenzen für Leer und 50 % ändern",
+          "finish": "Fertig"
+        }
+      },
+      "battery": {
+        "title": "Gerät auswählen",
+        "description": "Geräte ohne erkannten Typ stehen oben und haben ein „?“.",
+        "data": { "battery": "Gerät" }
+      },
+      "edit": {
+        "title": "{name}",
+        "description": "Modell: {model}\n\nAutomatisch erkannt: {detected}",
+        "data": {
+          "type": "Batterietyp",
+          "quantity": "Anzahl",
+          "hidden": "In der Karte ausblenden",
+          "all_same": "Für alle Geräte mit diesem Modell übernehmen"
+        },
+        "data_description": {
+          "type": "Auswählen oder selbst eintippen. Leer lassen, um den erkannten Wert zu nutzen."
+        }
+      },
+      "limits": {
+        "title": "Grenzen",
+        "data": {
+          "empty_below": "Leer bis",
+          "half_below": "Mittlere Kategorie bis"
+        }
+      }
+    },
+    "error": { "limits_order": "„Leer bis“ muss kleiner sein als die mittlere Kategorie." },
+    "abort": { "not_loaded": "Die Integration läuft gerade nicht. Lade sie neu und versuche es noch einmal." }
+  },
+  "entity": {
+    "sensor": {
+      "replace": { "name": "Wechseln" },
+      "shopping": { "name": "Einkaufsliste" }
+    }
+  }
+}
